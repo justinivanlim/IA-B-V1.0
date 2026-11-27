@@ -1,0 +1,21 @@
+# Local configuration
+config.js
+
+# Environment variables & local secrets
+.env
+.env.local
+.env.*.local
+
+# Supabase local CLI
+.supabase/
+
+# Operating System files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editor & IDE folders
+.vscode/
+.idea/
+*.swp
+*.swo
