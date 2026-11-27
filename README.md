@@ -1,7 +1,7 @@
 # IA-B-V1.0
 Project Directory:
 ```
-100-yard-solo/
+IA-B-V1.0/
 ├── .gitignore                 # Must list config.js
 ├── config.example.js          # Committed placeholder exports
 ├── config.js                  # Ignored real Supabase credentials
