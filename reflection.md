@@ -6,7 +6,7 @@
 
 3. The HTTP request itself worked: PostgREST queried Supabase and sent back a valid JSON array with zero items (`[]`). Because nothing broke on the server or network, `CatalogView` handles `200 []` as the Empty state and shows the search terms back to the user. The Error state and Retry button only appear when a request fails (`!res.ok`) or loses connection.
 
-4. The Error state with a working Retry button gave the most trouble across `useCatalogViewModel`, `useFeaturedViewModel`, and `useProductDetailViewModel`. Navigating away mid-fetch threw `AbortError` until stale requests were cancelled with `AbortController` and filtered out aborted calls, then wired Retry to increment a `reloadTick` counter so `useEffect` would re-run. Tracking request cancellation and explicit status states mattered more than expected when three screens fetch on their own.
+4. The Error state with a working Retry button gave the most trouble across `useCatalogViewModel`, `useFeaturedViewModel`, and `useProductDetailViewModel`. Navigating away mid-fetch threw `AbortError` until I cancelled stale requests with `AbortController`, ignored `AbortError`, and wired `Retry` to increment a `reloadTick` counter so `useEffect` would re-run. Tracking request cancellation and explicit status states mattered more than expected when three screens fetch on their own.
 
 5. Each MVVM layer lives in its own file:
 - Model (`CatalogModel.js`): builds PostgREST paths in `buildProductsPath` and runs every Supabase `fetch` (`fetchProducts`, `fetchFeaturedProducts`, `fetchProductById`).
