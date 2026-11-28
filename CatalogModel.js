@@ -15,17 +15,7 @@ async function querySupabase(path, signal) {
 }
 
 export function fetchProducts({ query = "", category = "", signal } = {}) {
-  const params = [`select=${PRODUCT_COLUMNS}`, "order=name.asc"];
-  const trimmed = query.trim();
-
-  if (trimmed) {
-    params.push(`name=ilike.*${encodeURIComponent(trimmed)}*`);
-  }
-  if (category) {
-    params.push(`category=eq.${encodeURIComponent(category)}`);
-  }
-
-  return querySupabase(`products?${params.join("&")}`, signal);
+  return querySupabase(buildProductsPath({ query, category }), signal);
 }
 
 export function fetchFeaturedProducts({ signal } = {}) {
