@@ -23,12 +23,20 @@ function formatCategory(category) {
   return CATEGORY_LABELS[category] || category;
 }
 
+function safeDecode(value) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 function parseHashRoute(hash) {
   const cleaned = (hash || "").replace(/^#/, "") || "/";
   const [rawPath, rawSearch = ""] = cleaned.split("?");
   const detailMatch = rawPath.match(/^\/product\/([^/]+)$/);
   if (detailMatch) {
-    return { screen: "detail", id: decodeURIComponent(detailMatch[1]) };
+    return { screen: "detail", id: safeDecode(detailMatch[1]) };
   }
   if (rawPath === "/catalog") {
     const params = new URLSearchParams(rawSearch);
@@ -270,6 +278,25 @@ function CatalogView({ initialCategory }) {
 
   const hasFilters = Boolean(query.trim() || category);
 
+  function syncCategoryHash(nextCategory) {
+    const nextHash = nextCategory
+      ? `#/catalog?category=${encodeURIComponent(nextCategory)}`
+      : "#/catalog";
+    if (window.location.hash !== nextHash) {
+      window.location.hash = nextHash;
+    }
+  }
+
+  function handleCategoryChange(nextCategory) {
+    setCategory(nextCategory);
+    syncCategoryHash(nextCategory);
+  }
+
+  function handleClearFilters() {
+    clearFilters();
+    syncCategoryHash("");
+  }
+
   function buildEmptyDetail() {
     const parts = [];
     if (query.trim()) parts.push(`"${query.trim()}"`);
@@ -310,7 +337,7 @@ function CatalogView({ initialCategory }) {
                 name="category"
                 value={option.value}
                 checked={category === option.value}
-                onChange={() => setCategory(option.value)}
+                onChange={() => handleCategoryChange(option.value)}
               />
               <span>{option.label}</span>
             </label>
@@ -326,7 +353,7 @@ function CatalogView({ initialCategory }) {
             {category ? ` in ${formatCategory(category)}` : ""}
           </p>
           {hasFilters && (
-            <button type="button" className="text-button" onClick={clearFilters}>
+            <button type="button" className="text-button" onClick={handleClearFilters}>
               Clear filters
             </button>
           )}
@@ -345,7 +372,7 @@ function CatalogView({ initialCategory }) {
             <button
               type="button"
               className="btn-primary"
-              onClick={clearFilters}
+              onClick={handleClearFilters}
             >
               Clear filters
             </button>
@@ -446,8 +473,13 @@ function App() {
 
   React.useEffect(() => {
     function handleHashChange() {
-      setRoute(parseHashRoute(window.location.hash));
-      window.scrollTo({ top: 0, behavior: "instant" });
+      const next = parseHashRoute(window.location.hash);
+      setRoute((prev) => {
+        if (prev.screen !== next.screen || prev.id !== next.id) {
+          window.scrollTo({ top: 0, behavior: "instant" });
+        }
+        return next;
+      });
     }
     window.addEventListener("hashchange", handleHashChange);
     return () => window.removeEventListener("hashchange", handleHashChange);

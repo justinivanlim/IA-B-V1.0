@@ -23,51 +23,62 @@ function attachComputedField(product) {
   };
 }
 
-export function useCatalogViewModel(initialCategory = "") {
-  const [query, setQuery] = React.useState("");
-  const [category, setCategory] = React.useState(initialCategory);
-  const [items, setItems] = React.useState([]);
+function useAsyncQuery(loader, deps, { delayMs = 0, fallbackError } = {}) {
+  const [rows, setRows] = React.useState([]);
   const [status, setStatus] = React.useState("loading");
   const [error, setError] = React.useState(null);
   const [reloadTick, setReloadTick] = React.useState(0);
 
   React.useEffect(() => {
-    setCategory(initialCategory);
-  }, [initialCategory]);
-
-  React.useEffect(() => {
     const controller = new AbortController();
-    const delayMs = query.trim() ? 180 : 0;
-
     setStatus("loading");
     setError(null);
 
-    const timer = setTimeout(async () => {
+    const run = async () => {
       try {
-        const rows = await fetchProducts({
-          query,
-          category,
-          signal: controller.signal,
-        });
-        const mapped = rows.map(attachComputedField);
-        setItems(mapped);
+        const result = await loader(controller.signal);
+        const mapped = result.map(attachComputedField);
+        setRows(mapped);
         setStatus(mapped.length === 0 ? "empty" : "ready");
       } catch (err) {
         if (err.name === "AbortError") return;
-        setError(err.message || "Could not load catalog.");
+        setError(err.message || fallbackError);
         setStatus("error");
       }
-    }, delayMs);
+    };
+
+    const timer = delayMs ? setTimeout(run, delayMs) : null;
+    if (!delayMs) run();
 
     return () => {
-      clearTimeout(timer);
+      if (timer) clearTimeout(timer);
       controller.abort();
     };
-  }, [query, category, reloadTick]);
+  }, [...deps, reloadTick]);
 
   const retry = React.useCallback(() => {
     setReloadTick((n) => n + 1);
   }, []);
+
+  return { rows, status, error, retry };
+}
+
+export function useCatalogViewModel(initialCategory = "") {
+  const [query, setQuery] = React.useState("");
+  const [category, setCategory] = React.useState(initialCategory);
+
+  React.useEffect(() => {
+    setCategory(initialCategory);
+  }, [initialCategory]);
+
+  const { rows: items, status, error, retry } = useAsyncQuery(
+    (signal) => fetchProducts({ query, category, signal }),
+    [query, category],
+    {
+      delayMs: query.trim() ? 180 : 0,
+      fallbackError: "Could not load catalog.",
+    }
+  );
 
   const clearFilters = React.useCallback(() => {
     setQuery("");
@@ -88,77 +99,29 @@ export function useCatalogViewModel(initialCategory = "") {
 }
 
 export function useFeaturedViewModel() {
-  const [items, setItems] = React.useState([]);
-  const [status, setStatus] = React.useState("loading");
-  const [error, setError] = React.useState(null);
-  const [reloadTick, setReloadTick] = React.useState(0);
-
-  React.useEffect(() => {
-    const controller = new AbortController();
-    setStatus("loading");
-    setError(null);
-
-    (async () => {
-      try {
-        const rows = await fetchFeaturedProducts({ signal: controller.signal });
-        const mapped = rows.map(attachComputedField);
-        setItems(mapped);
-        setStatus(mapped.length === 0 ? "empty" : "ready");
-      } catch (err) {
-        if (err.name === "AbortError") return;
-        setError(err.message || "Could not load featured gear.");
-        setStatus("error");
-      }
-    })();
-
-    return () => controller.abort();
-  }, [reloadTick]);
-
-  const retry = React.useCallback(() => {
-    setReloadTick((n) => n + 1);
-  }, []);
+  const { rows: items, status, error, retry } = useAsyncQuery(
+    (signal) => fetchFeaturedProducts({ signal }),
+    [],
+    { fallbackError: "Could not load featured gear." }
+  );
 
   return { items, status, error, retry };
 }
 
 export function useProductDetailViewModel(productId) {
-  const [item, setItem] = React.useState(null);
-  const [status, setStatus] = React.useState("loading");
-  const [error, setError] = React.useState(null);
   const [saved, setSaved] = React.useState(false);
-  const [reloadTick, setReloadTick] = React.useState(0);
 
   React.useEffect(() => {
-    const controller = new AbortController();
-    setStatus("loading");
-    setError(null);
-    setItem(null);
     setSaved(false);
+  }, [productId]);
 
-    (async () => {
-      try {
-        const rows = await fetchProductById(productId, {
-          signal: controller.signal,
-        });
-        if (rows.length === 0) {
-          setStatus("empty");
-          return;
-        }
-        setItem(attachComputedField(rows[0]));
-        setStatus("ready");
-      } catch (err) {
-        if (err.name === "AbortError") return;
-        setError(err.message || "Could not load product.");
-        setStatus("error");
-      }
-    })();
+  const { rows, status, error, retry } = useAsyncQuery(
+    (signal) => fetchProductById(productId, { signal }),
+    [productId],
+    { fallbackError: "Could not load product." }
+  );
 
-    return () => controller.abort();
-  }, [productId, reloadTick]);
-
-  const retry = React.useCallback(() => {
-    setReloadTick((n) => n + 1);
-  }, []);
+  const item = status === "ready" ? rows[0] || null : null;
 
   const toggleSaved = React.useCallback(() => {
     if (!item || item.isSoldOut) return;
