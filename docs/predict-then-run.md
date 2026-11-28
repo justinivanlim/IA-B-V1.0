@@ -5,7 +5,7 @@
 - **MVVM Layer:** Model
 - **Date Tested:** `2026-11-28`
 
-# What This Function Does
+## What This Function Does
 
 `buildProductsPath({ query = "", category = "" } = {})` is a pure helper in `CatalogModel.js` that builds the relative Supabase PostgREST request path for the `products` table. It always starts with the fixed `select` column list `(id,sku,name,category,team,description,price,stock,featured,image_url)` and alphabetical sorting `(order=name.asc)`. Before adding filter parameters, it trims query and strips `*` and `%` wildcard characters, and trims and lowercases category. If either cleaned value is empty, that filter is omitted.
 
@@ -67,7 +67,7 @@ products?select=id,sku,name,category,team,description,price,stock,featured,image
 **Status: Mismatch between predicted and actual output.**
 
 **Explanation:**
-I made a small misjudgement, the function does correctly strip the asterisk in the query initially. But afterwards, it also encases the remaining cleaned query with leading and trailing asterisks. So the query starts as <code>&nbsp;Chiefs*&nbsp;</code>, is cleaned into `Chiefs`, then becomes encased into `*Chiefs*`. I missed the last step entirely.
+I made a small misjudgement, the function does correctly strip the asterisk in the query initially. But afterwards, it also encases the remaining cleaned query with leading and trailing asterisks. So the query starts as <code>&nbsp;&nbsp;Chiefs*&nbsp;&nbsp;</code>, is cleaned into `Chiefs`, then becomes encased into `*Chiefs*`. I missed the last step entirely.
 
 
 ## Case 3: Wildcard-Only Query With Category
