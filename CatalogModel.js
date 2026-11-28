@@ -44,3 +44,18 @@ export async function fetchProductById(id, { signal } = {}) {
     signal
   );
 }
+
+export function buildProductsPath({ query = "", category = "" } = {}) {
+  const params = [`select=${PRODUCT_COLUMNS}`, "order=name.asc"];
+  const cleanedQuery = String(query ?? "").trim().replace(/[*%]/g, "");
+  const cleanedCategory = String(category ?? "").trim().toLowerCase();
+
+  if (cleanedQuery) {
+    params.push(`name=ilike.*${encodeURIComponent(cleanedQuery)}*`);
+  }
+  if (cleanedCategory) {
+    params.push(`category=eq.${encodeURIComponent(cleanedCategory)}`);
+  }
+
+  return `products?${params.join("&")}`;
+}
