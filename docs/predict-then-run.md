@@ -69,7 +69,6 @@ products?select=id,sku,name,category,team,description,price,stock,featured,image
 **Explanation:**
 I made a small misjudgement, the function does correctly strip the asterisk in the query initially. But afterwards, it also encases the remaining cleaned query with leading and trailing asterisks. So the query starts as <code>&nbsp;&nbsp;Chiefs*&nbsp;&nbsp;</code>, is cleaned into `Chiefs`, then becomes encased into `*Chiefs*`. I missed the last step entirely.
 
-
 ## Case 3: Wildcard-Only Query With Category
 
 **Input:**
